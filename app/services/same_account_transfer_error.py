@@ -1,0 +1,2 @@
+class SameAccountTransferError(Exception):
+    pass

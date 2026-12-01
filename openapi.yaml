@@ -1,0 +1,184 @@
+openapi: 3.1.0
+info:
+  title: Wallet API
+  version: 0.1.0
+  description: Accounts hold integer paise. Transfers never allow a negative balance.
+servers:
+  - url: http://127.0.0.1:8000
+paths:
+  /accounts:
+    post:
+      tags: [accounts]
+      summary: Create an account
+      responses:
+        '201':
+          description: Account created with a zero balance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+              example:
+                id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                balance_paise: 0
+  /accounts/{account_id}:
+    get:
+      tags: [accounts]
+      summary: Get an account balance
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+      responses:
+        '200':
+          description: Current account balance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '404':
+          $ref: '#/components/responses/AccountNotFound'
+  /accounts/{account_id}/deposits:
+    post:
+      tags: [accounts]
+      summary: Deposit paise into an account
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositRequest'
+            example:
+              amount_paise: 500
+      responses:
+        '200':
+          description: Deposit accepted; returned balance includes the deposit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+              example:
+                id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                balance_paise: 500
+        '404':
+          $ref: '#/components/responses/AccountNotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /transfers:
+    post:
+      tags: [transfers]
+      summary: Transfer paise between two accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+            example:
+              source_account_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+              destination_account_id: 8b934a0d-3b37-4dbf-8f2c-5b2d1e39e181
+              amount_paise: 200
+      responses:
+        '201':
+          description: Transfer completed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+              example:
+                id: c54b1db2-35fe-4a13-af0e-8df01e003f31
+                source_account_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                destination_account_id: 8b934a0d-3b37-4dbf-8f2c-5b2d1e39e181
+                amount_paise: 200
+        '404':
+          $ref: '#/components/responses/AccountNotFound'
+        '409':
+          description: The source account does not have enough paise.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                detail: Insufficient funds
+        '422':
+          $ref: '#/components/responses/ValidationError'
+components:
+  parameters:
+    AccountId:
+      name: account_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    AccountNotFound:
+      description: No account exists with the supplied ID.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            detail: Account not found
+    ValidationError:
+      description: The request has an invalid amount, ID, or payload.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Account:
+      type: object
+      required: [id, balance_paise]
+      properties:
+        id:
+          type: string
+          format: uuid
+        balance_paise:
+          type: integer
+          format: int64
+          minimum: 0
+    DepositRequest:
+      type: object
+      required: [amount_paise]
+      properties:
+        amount_paise:
+          type: integer
+          format: int64
+          minimum: 1
+    TransferRequest:
+      type: object
+      required: [source_account_id, destination_account_id, amount_paise]
+      properties:
+        source_account_id:
+          type: string
+          format: uuid
+        destination_account_id:
+          type: string
+          format: uuid
+        amount_paise:
+          type: integer
+          format: int64
+          minimum: 1
+    Transfer:
+      type: object
+      required: [id, source_account_id, destination_account_id, amount_paise]
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_account_id:
+          type: string
+          format: uuid
+        destination_account_id:
+          type: string
+          format: uuid
+        amount_paise:
+          type: integer
+          format: int64
+          minimum: 1
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          description: Error detail returned by the API.
