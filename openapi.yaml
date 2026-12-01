@@ -10,6 +10,8 @@ paths:
     post:
       tags: [accounts]
       summary: Create an account
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '201':
           description: Account created with a zero balance.
@@ -41,6 +43,7 @@ paths:
       summary: Deposit paise into an account
       parameters:
         - $ref: '#/components/parameters/AccountId'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -67,6 +70,8 @@ paths:
     post:
       tags: [transfers]
       summary: Transfer paise between two accounts
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -110,6 +115,15 @@ components:
       schema:
         type: string
         format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: A unique client-generated key. Retrying the same request with this key returns the original result without applying it again.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
   responses:
     AccountNotFound:
       description: No account exists with the supplied ID.
