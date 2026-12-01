@@ -16,8 +16,9 @@ Every state-changing request requires an `Idempotency-Key` HTTP header. Repeatin
 Create the `safeAi` schema and apply `app/DDL/create_tables.sql` to PostgreSQL, then:
 
 ```bash
+cp .env.example .env
 pip install -r requirements.txt
-DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/postgres uvicorn main:app --reload
+uvicorn main:app --reload
 python -m unittest discover -s tests
 ```
 
